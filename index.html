@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>POMODORO</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pomodoro + Tareas — Pro</title>
+<meta name="theme-color" content="#7b1e3b">
+<style>
+  :root{
+    --bg:#fbf7fa; --card:#ffffff; --ink:#2b2b2b;
+    --wine:#7b1e3b; --wine-2:#a33458; --mut:#776b73;
+    --ok:#1b8a5a; --warn:#c77d00; --bad:#b00020; --line:#efe6ea;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--ink)}
+  header{padding:20px 16px;background:linear-gradient(120deg,var(--wine),var(--wine-2));color:#fff}
+  header h1{margin:0;font-size:clamp(20px,3vw,28px)}
+  header .hint{opacity:.95}
+  main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.06);padding:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--mut)}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:.9rem;background:#fff;line-height:1}
+  button{cursor:pointer;border:none;border-radius:12px;padding:12px 14px;font-weight:700;background:var(--wine);color:#fff}
+  button.ghost{background:#fff;color:var(--wine);border:1px solid #ead1da}
+  button.bad{background:var(--bad)} button.warn{background:var(--warn)}
+  input,select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fff}
+  input,select,button{vertical-align:middle}
+  .timerWrap{
+    position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    min-height:320px;display:grid;place-items:center;padding:10px;background:#fff;
+    background-size:cover;background-position:center;
+  }
+  .timerOverlay{position:absolute;inset:0;background:rgba(255,255,255,.35);backdrop-filter:blur(2px);pointer-events:none}
+  .timer{position:relative;z-index:1;display:grid;place-items:center;gap:14px;padding:10px 6px}
+  .time{font-variant-numeric:tabular-nums;letter-spacing:1px;font-size:clamp(42px,9vw,88px);font-weight:900;cursor:text}
+  .mode{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .mode button{padding:8px 12px;border-radius:999px;font-weight:700}
+  .mode .active{background:#fff;color:var(--wine);border:1px solid #ead1da}
+  .prog{height:10px;width:100%;border-radius:999px;background:#f1e8ec;overflow:hidden}
+  .prog>span{display:block;height:100%;background:var(--wine);width:0%}
+  .center{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .kbd{
+    font-family:ui-monospace,SFMono,Menlo,monospace;
+    border:1px solid var(--line);border-bottom-width:3px;
+    padding:2px 6px;border-radius:8px;background:#fff;
+    color:var(--ink); /* <- FIX: que no quede texto blanco sobre blanco */
+  }
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:#fcf8fa}
+  .task-row{transition:background .15s}
+  .task-row.done{opacity:.6;text-decoration:line-through}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ead1da;font-size:.75rem}
+  .tag.ok{border-color:#cfe8db;color:var(--ok)}
+  .right{margin-left:auto}
+  details summary{cursor:pointer}
+  .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:600px){.kpi{grid-template-columns:1fr}}
+  .kpi .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi .box b{display:block;font-size:1.2rem;margin-top:2px}
+  footer{padding:20px;text-align:center;color:#7a6f76}
+  .small{font-size:.9rem}
+  .hidden{display:none !important}
+  .confetti{position:absolute;font-size:18px;animation:fall 900ms ease-out forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(90px) rotate(200deg);opacity:0}}
+
+  /* ---- Checkboxes mini y color vino ---- */
+  .pill input[type="checkbox"]{
+    appearance:none; -webkit-appearance:none;
+    width:16px;height:16px;border-radius:4px;border:2px solid var(--wine);
+    display:inline-block; position:relative; margin:0;
+    background:#fff;
+  }
+  .pill input[type="checkbox"]:checked{
+    background:var(--wine);
+    box-shadow:inset 0 0 0 2px #fff;
+  }
+  /* color picker más compacto */
+  input[type="color"]{ padding:0;width:36px;height:28px;border-radius:8px }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pomodoro + Tareas — Pro</h1>
+  <div class="hint">Atajos: <span class="kbd">Espacio</span> iniciar/pausa • <span class="kbd">R</span> reiniciar • <span class="kbd">N</span> nueva tarea • <span class="kbd">↑/↓</span> ±1 min</div>
+</header>
+
+<main class="grid">
+  <!-- TIMER -->
+  <section class="card">
+    <div class="timerWrap" id="timerWrap">
+      <div class="timerOverlay" id="timerOverlay"></div>
+      <div class="timer">
+        <div class="mode" id="modeBtns">
+          <button data-mode="focus" class="active">Foco</button>
+          <button data-mode="short">Descanso corto</button>
+          <button data-mode="long">Descanso largo</button>
+        </div>
+        <div class="time" id="time" title="Haz clic para editar">25:00</div>
+        <div class="center">
+          <button id="startPause">Iniciar</button>
+          <button class="ghost" id="resetBtn">Reiniciar</button>
+          <button class="ghost" id="skipBtn">Saltar</button>
+          <button class="ghost" id="snoozeBtn" title="Añade 5 min">+5 min</button>
+        </div>
+        <div class="prog"><span id="bar"></span></div>
+        <div class="row small">
+          <span class="pill"><input id="autoStart" type="checkbox"> auto-inicio</span>
+          <span class="pill">Ciclo: <b id="cycle">0/4</b></span>
+          <span class="pill">Hechos hoy: <b id="doneToday">0</b></span>
+          <span class="pill">Foco hoy: <b id="focusMins">0 min</b></span>
+          <span class="pill"><input id="wakeLock" type="checkbox"> mantener pantalla activa</span>
+          <span class="right muted" id="msg"></span>
+        </div>
+      </div>
+    </div>
+
+    <details class="small" style="margin-top:10px" open>
+      <summary><b>Duraciones, presets y foco</b></summary>
+      <div class="row" style="margin-top:8px">
+        <label>Foco (min) <input id="dFocus" type="number" min="1" step="1" style="width:90px"></label>
+        <label>Descanso corto (min) <input id="dShort" type="number" min="1" step="1" style="width:90px"></label>
+        <label>Descanso largo (min) <input id="dLong" type="number" min="1" step="1" style="width:90px"></label>
+        <label>Pomodoros por ciclo <input id="dCycle" type="number" min="2" max="12" step="1" style="width:110px"></label>
+        <button class="ghost" id="saveCfg">Guardar</button>
+        <div class="right row">
+          <button class="ghost" data-pre="25-5-15">25/5/15</button>
+          <button class="ghost" data-pre="50-10-20">50/10/20</button>
+          <button class="ghost" data-pre="40-10-20">Lectura 40/10</button>
+          <button class="ghost warn" id="focusMode">Modo hiperfoco</button>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- TASKS -->
+  <section class="card" id="tasksCard">
+    <div class="row">
+      <h3 style="margin:0">Tus tareas</h3>
+      <span class="right"><button class="ghost" id="exportCSV">Exportar CSV</button></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="tDesc" placeholder="Descripción (ej: Resumen Penal III)" style="flex:1">
+      <input id="tEst" type="number" min="1" step="1" value="1" style="width:110px" title="Pomodoros estimados">
+      <select id="tTag" style="width:150px">
+        <option value="Estudio">Estudio</option>
+        <option value="Lectura">Lectura</option>
+        <option value="Administrativo">Administrativo</option>
+        <option value="Casa">Casa</option>
+        <option value="Otro">Otro</option>
+      </select>
+      <button id="addTask">Agregar</button>
+    </div>
+    <div style="overflow:auto;margin-top:8px">
+      <table>
+        <thead><tr><th></th><th>Tarea</th><th>Tag</th><th>Estimado</th><th>Hechos</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="card">
+    <div class="kpi">
+      <div class="box"><span class="muted small">Pomodoros completados (hoy)</span><b id="kpiPoms">0</b></div>
+      <div class="box"><span class="muted small">Minutos de foco (hoy)</span><b id="kpiMins">0</b></div>
+      <div class="box"><span class="muted small">Tareas finalizadas (hoy)</span><b id="kpiTasks">0</b></div>
+    </div>
+  </section>
+
+  <!-- LOOK & SOUND -->
+  <section class="card" style="grid-column:1 / -1">
+    <h3 style="margin-top:0">Fondo & sonido</h3>
+    <div class="row">
+      <div class="pill">
+        <select id="bgType">
+          <option value="solid">Color</option>
+          <option value="gradient">Gradiente</option>
+          <option value="image">Imagen</option>
+        </select>
+      </div>
+      <label>Color <input type="color" id="bgColor" value="#ffffff"></label>
+      <select id="bgGrad" class="hidden">
+        <option value="wine">Vino 🍷</option>
+        <option value="sunset">Atardecer</option>
+        <option value="mint">Menta</option>
+        <option value="ocean">Océano</option>
+      </select>
+      <label class="hidden" id="bgImgWrap">Imagen <input type="file" id="bgImg" accept="image/*"></label>
+      <label>Opacidad capa <input type="range" id="overlayOp" min="0" max="100" value="35"></label>
+      <button class="ghost" id="saveLook">Guardar apariencia</button>
+      <span class="right muted small">Tip: foto cozy + opacidad baja 💅</span>
+    </div>
+
+    <details style="margin-top:10px">
+      <summary><b>Sonido de fondo (solo en foco)</b></summary>
+      <div class="row" style="margin-top:8px">
+        <select id="ambience">
+          <option value="off">Sin ambiente</option>
+          <option value="rain">Lluvia suave</option>
+          <option value="cafe">Café</option>
+          <option value="forest">Bosque</option>
+        </select>
+        <label>Volumen ambiente <input type="range" id="ambVol" min="0" max="100" value="25"></label>
+        <label class="pill"><input type="checkbox" id="ambAlways"> sonar también en descansos</label>
+        <button class="ghost" id="testAmb">Probar</button>
+        <button class="ghost" id="stopAmb">Parar</button>
+      </div>
+    </details>
+
+    <details style="margin-top:10px">
+      <summary><b>Alarma de fin</b></summary>
+      <div class="row" style="margin-top:8px">
+        <select id="alarmType">
+          <option value="bell">Campana</option>
+          <option value="digital">Digital</option>
+          <option value="marimba">Marimba</option>
+        </select>
+        <label>Volumen alarma <input type="range" id="alarmVol" min="0" max="100" value="70"></label>
+        <label class="pill"><input type="checkbox" id="alarmRepeat"> repetir hasta pausar</label>
+        <button class="ghost" id="testAlarm">Probar alarma</button>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>Hecho con ♡. Datos locales. Permite notificaciones para avisos al terminar.</footer>
+
+<script>
+(() => {
+  const $ = sel => document.querySelector(sel);
+  const fmt2 = n => String(n).padStart(2,'0');
+  const todayKey = () => new Date().toISOString().slice(0,10);
+  const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+
+  const S = {
+    cfgKey:'pomocfg_v2',
+    tasksKey:'pomotasks_v1',
+    statsKey:'pomostats_v1',
+    stateKey:'pomostate_v2',
+    lookKey:'pomolook_v1',
+    sndKey:'tom_snd_v1',
+    load(k, def){ try{ return JSON.parse(localStorage.getItem(k)) ?? def; }catch{ return def; } },
+    save(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+  };
+
+  let cfg = S.load(S.cfgKey, {focus:25, short:5, long:15, cycle:4, auto:true});
+  let tasks = S.load(S.tasksKey, []);
+  let stats = S.load(S.statsKey, {});
+  let state = S.load(S.stateKey, {mode:'focus', remaining:cfg.focus*60, running:false, cycleCount:0, currentTaskId:null, startedAt:null});
+  let look = S.load(S.lookKey, {type:'solid', color:'#ffffff', grad:'wine', overlay:35, img:null});
+  let snd = S.load(S.sndKey, {amb:'off', ambVol:25, ambAlways:false, alarm:'bell', alarmVol:70, alarmRepeat:false});
+
+  // UI init
+  $('#dFocus').value = cfg.focus; $('#dShort').value = cfg.short; $('#dLong').value = cfg.long; $('#dCycle').value = cfg.cycle;
+  $('#autoStart').checked = !!cfg.auto;
+  $('#bgType').value = look.type; $('#bgColor').value = look.color; $('#bgGrad').value = look.grad; $('#overlayOp').value = look.overlay;
+  toggleLookInputs(); applyLook();
+  $('#ambience').value = snd.amb; $('#ambVol').value = snd.ambVol; $('#ambAlways').checked = !!snd.ambAlways;
+  $('#alarmType').value = snd.alarm; $('#alarmVol').value = snd.alarmVol; $('#alarmRepeat').checked = !!snd.alarmRepeat;
+
+  updateModeButtons(); renderTime(); renderTasks(); syncStatsUI();
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(()=>{});
+  }
+
+  // Wake Lock
+  let wakeLockObj=null;
+  $('#wakeLock').addEventListener('change', async e=>{
+    if (e.target.checked) { await requestWakeLock(); } else { releaseWakeLock(); }
+  });
+  async function requestWakeLock(){
+    try{
+      if('wakeLock' in navigator){
+        wakeLockObj = await navigator.wakeLock.request('screen');
+        wakeLockObj.addEventListener('release', ()=> $('#wakeLock').checked=false);
+      } else { message('Tu navegador no soporta Wake Lock'); $('#wakeLock').checked=false; }
+    }catch{ $('#wakeLock').checked=false; }
+  }
+  function releaseWakeLock(){ try{ wakeLockObj && wakeLockObj.release(); }catch{} wakeLockObj=null; }
+
+  // Timer
+  let rafId = null;
+  function tick(){
+    if(!state.running){ cancelAnimationFrame(rafId); return; }
+    const now = Date.now();
+    const elapsed = Math.floor((now - state.startedAt)/1000);
+    const remain = Math.max(state._startRemaining - elapsed, 0);
+    if (remain !== state.remaining){ state.remaining = remain; saveState(); renderTime(); }
+    if (remain <= 0){ onFinish(); return; }
+    rafId = requestAnimationFrame(tick);
+  }
+  function start(){
+    if(state.running) return;
+    state.running = true; state.startedAt = Date.now(); state._startRemaining = state.remaining;
+    saveState(); renderStartPause(); tick(); handleAmbience(true);
+  }
+  function pause(){
+    if(!state.running) return;
+    state.running = false;
+    const elapsed = Math.floor((Date.now() - state.startedAt)/1000);
+    state.remaining = Math.max(state._startRemaining - elapsed, 0);
+    saveState(); renderStartPause(); renderTime(); handleAmbience(false); stopAlarmLoop();
+  }
+  function resetTimer(toMode = state.mode){
+    state.mode = toMode; state.remaining = secsForMode(toMode);
+    state.running = false; state.startedAt = null; saveState();
+    updateModeButtons(); renderStartPause(); renderTime(); message(''); stopAlarmLoop();
+  }
+  function skip(){ state.remaining = 0; onFinish(true); }
+  function onFinish(isSkip=false){
+    pause();
+    if(state.mode === 'focus' && !isSkip){
+      bumpStats('poms', 1); bumpStats('mins', cfg.focus);
+      const t = state.currentTaskId && tasks.find(x=>x.id === state.currentTaskId);
+      if(t){ t.donePoms = (t.donePoms||0) + 1; if((t.donePoms)>=Number(t.est||1)) { t.completed = true; bumpStats('tasks',1); } saveTasks(); renderTasks(); }
+      syncStatsUI(); confetti();
+    }
+    playAlarm(); notify('⏰ ¡Tiempo!', nextLabel()); autoNext();
+  }
+  function autoNext(){ const next = computeNextMode(); resetTimer(next); if (cfg.auto) start(); else message('Listo. Pulsa iniciar para continuar.'); }
+  function computeNextMode(){ if(state.mode === 'focus'){ state.cycleCount = (state.cycleCount + 1) % cfg.cycle; saveState(); return state.cycleCount === 0 ? 'long' : 'short'; } else return 'focus'; }
+  function secsForMode(m){ return (m==='focus'?cfg.focus: m==='short'?cfg.short:cfg.long) * 60; }
+  function renderTime(){
+    const m = Math.floor(state.remaining/60), s = state.remaining%60;
+    $('#time').textContent = `${fmt2(m)}:${fmt2(s)}`;
+    const total = secsForMode(state.mode);
+    $('#bar').style.width = (Math.min(1 - state.remaining/total, 1)*100)+'%';
+    $('#cycle').textContent = `${state.cycleCount}/${cfg.cycle}`;
+    document.title = `${state.mode==='focus'?'🍅':'☕'} ${fmt2(m)}:${fmt2(s)} – Pomodoro`;
+  }
+  function renderStartPause(){ $('#startPause').textContent = state.running ? 'Pausar' : 'Iniciar'; }
+  function updateModeButtons(){ document.querySelectorAll('#modeBtns button').forEach(b=> b.classList.toggle('active', b.dataset.mode===state.mode)); }
+  function nextLabel(){ return computeNextMode()==='focus'?'Vuelve al foco':'Toca descanso'; }
+
+  // Tareas
+  function renderTasks(){
+    const tb = $('#tbody'); tb.innerHTML='';
+    tasks.forEach(t=>{
+      const tr = document.createElement('tr');
+      tr.className = 'task-row'+(t.completed?' done':'');
+      tr.innerHTML = `
+        <td><input type="radio" name="cur" ${state.currentTaskId===t.id?'checked':''}></td>
+        <td>${escapeHTML(t.desc)}</td>
+        <td><span class="tag">${escapeHTML(t.tag||'Otro')}</span></td>
+        <td>${Number(t.est||1)}</td>
+        <td>${Number(t.donePoms||0)}</td>
+        <td>
+          <button class="ghost" data-act="inc">+1</button>
+          <button class="ghost" data-act="edit">Editar</button>
+          <button class="ghost bad" data-act="del">Borrar</button>
+        </td>`;
+      tr.querySelector('input').addEventListener('change',()=>{ state.currentTaskId = t.id; saveState(); });
+      tr.querySelector('[data-act="inc"]').addEventListener('click',()=>{ t.donePoms=(t.donePoms||0)+1; if(t.donePoms>=t.est){ t.completed=true; bumpStats('tasks',1); syncStatsUI(); } saveTasks(); renderTasks(); });
+      tr.querySelector('[data-act="edit"]').addEventListener('click',()=>{
+        const d = prompt('Editar descripción', t.desc); if(d===null) return;
+        const e = Number(prompt('Editar estimado (pomodoros)', t.est)); if(!Number.isFinite(e) || e<1) return;
+        t.desc=d.trim()||t.desc; t.est=e; saveTasks(); renderTasks();
+      });
+      tr.querySelector('[data-act="del"]').addEventListener('click',()=>{
+        if(!confirm('¿Eliminar tarea?')) return;
+        tasks = tasks.filter(x=>x.id!==t.id); saveTasks(); if(state.currentTaskId===t.id) { state.currentTaskId=null; saveState(); } renderTasks();
+      });
+      tb.appendChild(tr);
+    });
+  }
+  $('#addTask').addEventListener('click', addTask);
+  $('#tDesc').addEventListener('keydown', e=>{ if(e.key==='Enter') addTask(); });
+  function addTask(){
+    const desc = $('#tDesc').value.trim();
+    const est = Number($('#tEst').value||1);
+    const tag = $('#tTag').value;
+    if(!desc || !Number.isFinite(est) || est<1) { message('Completa la tarea y estimado'); return; }
+    const t = {id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()), desc, est, donePoms:0, tag, completed:false};
+    tasks.push(t); saveTasks(); renderTasks();
+    $('#tDesc').value=''; $('#tEst').value=1;
+  }
+  function saveTasks(){ S.save(S.tasksKey,tasks); }
+
+  // Stats
+  function todayObj(){ const k = todayKey(); if(!stats[k]) stats[k] = {poms:0, mins:0, tasks:0}; return stats[k]; }
+  function getStats(key){ return todayObj()[key]||0; }
+  function bumpStats(key,delta){ const o=todayObj(); o[key]=(o[key]||0)+delta; S.save(S.statsKey,stats); }
+  function syncStatsUI(){
+    $('#kpiPoms').textContent = getStats('poms');
+    $('#kpiMins').textContent = getStats('mins');
+    $('#kpiTasks').textContent = getStats('tasks');
+    $('#doneToday').textContent = getStats('poms');
+    $('#focusMins').textContent = getStats('mins')+' min';
+  }
+
+  // Config & presets
+  $('#saveCfg').addEventListener('click',()=>{
+    cfg.focus = clampInt($('#dFocus').value,1,180,25);
+    cfg.short = clampInt($('#dShort').value,1,60,5);
+    cfg.long  = clampInt($('#dLong').value,1,120,15);
+    cfg.cycle = clampInt($('#dCycle').value,2,12,4);
+    cfg.auto  = $('#autoStart').checked;
+    S.save(S.cfgKey,cfg);
+    resetTimer(state.mode);
+    message('Configuración guardada ✅');
+  });
+  function clampInt(v,min,max,def){ const n=Number(v); if(!Number.isFinite(n)) return def; return Math.max(min,Math.min(max,Math.round(n))); }
+  document.querySelectorAll('[data-pre]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const [f,s,l] = b.dataset.pre.split('-').map(n=>Number(n));
+      $('#dFocus').value=f; $('#dShort').value=s; $('#dLong').value=l; $('#dCycle').value=4;
+      $('#saveCfg').click();
+    });
+  });
+  $('#focusMode').addEventListener('click', ()=>{
+    $('#tasksCard').classList.toggle('hidden');
+    message($('#tasksCard').classList.contains('hidden')?'Hiperfoco ON':'Hiperfoco OFF');
+  });
+
+  // Ajustes rápidos de tiempo
+  $('#snoozeBtn').addEventListener('click', ()=> adjustMinutes(5));
+  window.addEventListener('keydown', e=>{
+    if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if(e.code==='Space'){ e.preventDefault(); state.running?pause():start(); }
+    if(e.key==='r' || e.key==='R'){ resetTimer(state.mode); }
+    if(e.key==='n' || e.key==='N'){ $('#tDesc').focus(); }
+    if(e.key==='ArrowUp'){ adjustMinutes(1); }
+    if(e.key==='ArrowDown'){ adjustMinutes(-1); }
+  });
+  function adjustMinutes(delta){ state.remaining = clamp(state.remaining + delta*60, 0, 24*3600); saveState(); renderTime(); }
+  $('#time').addEventListener('click', ()=>{
+    const cur = $('#time').textContent;
+    const val = prompt('Nuevo tiempo (mm:ss)', cur);
+    if(!val) return;
+    const m = /^(\d{1,3}):([0-5]\d)$/.exec(val.trim());
+    if(!m){ message('Formato inválido. Usa mm:ss'); return; }
+    const secs = Number(m[1])*60 + Number(m[2]);
+    state.remaining = secs; saveState(); renderTime();
+  });
+
+  // Look
+  $('#bgType').addEventListener('change', ()=>{ look.type = $('#bgType').value; toggleLookInputs(); applyLook(); });
+  $('#bgColor').addEventListener('input', ()=>{ look.color = $('#bgColor').value; applyLook(); });
+  $('#bgGrad').addEventListener('change', ()=>{ look.grad = $('#bgGrad').value; applyLook(); });
+  $('#bgImg').addEventListener('change', e=>{
+    const file = e.target.files[0]; if(!file) return;
+    const rd = new FileReader();
+    rd.onload = () => { look.img = rd.result; applyLook(); };
+    rd.readAsDataURL(file);
+  });
+  $('#overlayOp').addEventListener('input', e=>{ look.overlay = Number(e.target.value); applyLook(); });
+  $('#saveLook').addEventListener('click', ()=>{ S.save(S.lookKey,look); message('Apariencia guardada ✅'); });
+  function toggleLookInputs(){
+    const t = $('#bgType').value;
+    $('#bgGrad').classList.toggle('hidden', t!=='gradient');
+    $('#bgImgWrap').classList.toggle('hidden', t!=='image');
+  }
+  function applyLook(){
+    const wrap = $('#timerWrap'), ov = $('#timerOverlay');
+    ov.style.background = `rgba(255,255,255,${clamp(look.overlay/100,0,1)})`;
+    if(look.type==='solid'){
+      wrap.style.backgroundImage='none'; wrap.style.backgroundColor = look.color || '#ffffff';
+    } else if(look.type==='gradient'){
+      wrap.style.backgroundImage = gradientCSS(look.grad); wrap.style.backgroundColor = 'transparent';
+    } else {
+      wrap.style.backgroundImage = look.img ? `url(${look.img})` : 'none'; wrap.style.backgroundColor = '#fff';
+    }
+  }
+  function gradientCSS(name){
+    return ({
+      wine: 'linear-gradient(135deg, #7b1e3b, #a33458)',
+      sunset: 'linear-gradient(135deg, #ff9a9e, #fad0c4)',
+      mint: 'linear-gradient(135deg, #a8edea, #fed6e3)',
+      ocean: 'linear-gradient(135deg, #2193b0, #6dd5ed)'
+    })[name] || 'linear-gradient(135deg,#7b1e3b,#a33458)';
+  }
+
+  // Sonido
+  let ac, ambGain, alarmGain, ambNode, alarmTimer=null;
+  function ctx(){ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); return ac; }
+  function makeGain(vol){ const g = ctx().createGain(); g.gain.value = vol; g.connect(ctx().destination); return g; }
+  function startAmbience(){ stopAmbience(); if(snd.amb==='off') return;
+    ambGain = makeGain((snd.ambVol||25)/100 * 0.4); ambNode = ambienceNode(snd.amb); ambNode.connect(ambGain); }
+  function stopAmbience(){ try{ ambNode && ambNode.disconnect(); ambNode && ambNode.stop && ambNode.stop(); }catch{} ambNode=null; try{ ambGain && ambGain.disconnect(); }catch{} ambGain=null; }
+  function handleAmbience(onStart){
+    const shouldPlay = snd.amb!=='off' && (snd.ambAlways || state.mode==='focus') && (onStart || state.running);
+    if(shouldPlay){ startAmbience(); } else { stopAmbience(); }
+  }
+  $('#ambience').addEventListener('change', e=>{ snd.amb=e.target.value; S.save(S.sndKey,snd); handleAmbience(state.running); });
+  $('#ambVol').addEventListener('input', e=>{ snd.ambVol=Number(e.target.value); S.save(S.sndKey,snd); ambGain && (ambGain.gain.value = snd.ambVol/100*0.4); });
+  $('#ambAlways').addEventListener('change', e=>{ snd.ambAlways=e.target.checked; S.save(S.sndKey,snd); handleAmbience(state.running); });
+  $('#testAmb').addEventListener('click', ()=>{ startAmbience(); setTimeout(()=> stopAmbience(), 2000); });
+  $('#stopAmb').addEventListener('click', stopAmbience);
+
+  function ambienceNode(kind){
+    const audioCtx = ctx(); const bufferSize = 2 ** 14;
+    const node = audioCtx.createScriptProcessor(bufferSize,1,1); let lastOut = 0;
+    node.onaudioprocess = function(e){
+      const out = e.outputBuffer.getChannelData(0);
+      for(let i=0;i<out.length;i++){
+        const white = Math.random()*2-1;
+        lastOut = 0.98 * lastOut + 0.02 * white;
+        let sample = lastOut;
+        if(kind==='rain'){ sample = sample*0.5; }
+        else if(kind==='cafe'){ sample = (sample*0.2) + Math.sin(i/200 + Math.random()*0.5)*0.01; }
+        else if(kind==='forest'){ sample = (sample*0.15) + Math.sin(i/900 + Math.random()*0.05)*0.02; }
+        out[i] = sample;
+      }
+    };
+    node.start = ()=>{}; node.stop = ()=> node.disconnect(); return node;
+  }
+
+  // Alarma
+  function playAlarm(){ stopAlarmLoop(); alarmOnce(); if(snd.alarmRepeat){ alarmTimer = setInterval(alarmOnce, 2500); } }
+  function stopAlarmLoop(){ if(alarmTimer){ clearInterval(alarmTimer); alarmTimer=null; } }
+  function alarmOnce(){
+    const audioCtx = ctx(); alarmGain = makeGain((snd.alarmVol||70)/100 * 0.6);
+    const now = audioCtx.currentTime;
+    if(snd.alarm==='bell'){ tone(880, now, .15); tone(660, now+.18, .25); }
+    else if(snd.alarm==='digital'){ bleep(1200, now); bleep(900, now+.2); bleep(700, now+.4); }
+    else { marimba([523,659,784], now); }
+    setTimeout(()=>{ try{ alarmGain.disconnect(); }catch{} }, 1200);
+  }
+  function tone(freq, t, dur){
+    const a = ctx(); const o = a.createOscillator(); const g = a.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.6, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+    o.connect(g); g.connect(alarmGain); o.start(t); o.stop(t+dur+.02);
+  }
+  function bleep(freq, t){
+    const a = ctx(); const o = a.createOscillator(); const g = a.createGain();
+    o.type='square'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.35, t+.02); g.gain.linearRampToValueAtTime(.0001, t+.18);
+    o.connect(g); g.connect(alarmGain); o.start(t); o.stop(t+.2);
+  }
+  function marimba(freqs, t){
+    const a = ctx();
+    freqs.forEach((f, i)=>{
+      const o = a.createOscillator(); const g = a.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(f, t+i*0.05);
+      g.gain.setValueAtTime(.0001, t+i*0.05); g.gain.exponentialRampToValueAtTime(.5, t+i*0.05+.01); g.gain.exponentialRampToValueAtTime(.0001, t+i*0.05+.35);
+      o.connect(g); g.connect(alarmGain); o.start(t+i*0.05); o.stop(t+i*0.05+.4);
+    });
+  }
+  $('#alarmType').addEventListener('change', e=>{ snd.alarm=e.target.value; S.save(S.sndKey,snd); });
+  $('#alarmVol').addEventListener('input', e=>{ snd.alarmVol=Number(e.target.value); S.save(S.sndKey,snd); });
+  $('#alarmRepeat').addEventListener('change', e=>{ snd.alarmRepeat=e.target.checked; S.save(S.sndKey,snd); });
+  $('#testAlarm').addEventListener('click', playAlarm);
+
+  // Controles
+  $('#startPause').addEventListener('click', ()=> state.running ? pause() : start());
+  $('#resetBtn').addEventListener('click', ()=> resetTimer(state.mode));
+  $('#skipBtn').addEventListener('click', ()=> skip());
+  $('#modeBtns').addEventListener('click', e=>{
+    if(e.target.tagName!=='BUTTON') return;
+    const m = e.target.dataset.mode; resetTimer(m); handleAmbience(false);
+  });
+  $('#autoStart').addEventListener('change', e=>{ cfg.auto = e.target.checked; S.save(S.cfgKey,cfg); });
+
+  // Export CSV
+  $('#exportCSV').addEventListener('click', ()=>{
+    const rows = [['fecha','tarea','tag','estimado','hechos','completada']];
+    tasks.forEach(t=> rows.push([todayKey(), t.desc, t.tag||'', t.est, t.donePoms||0, !!t.completed]));
+    const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+    downloadFile('tareas_pomodoro.csv', csv, 'text/csv;charset=utf-8;');
+  });
+  function downloadFile(name, data, type){
+    const blob = new Blob([data], {type});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // UX
+  function message(t){ $('#msg').textContent = t; setTimeout(()=>$('#msg').textContent='', 2500); }
+  function escapeHTML(s){ return s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' }[m])); }
+  function confetti(){
+    const wrap = $('#timerWrap');
+    for(let i=0;i<14;i++){
+      const s = document.createElement('div');
+      s.className='confetti'; s.textContent = ['✨','💫','🧠','📚','🍷','✅'][i%6];
+      s.style.left = (10 + Math.random()*80)+'%'; s.style.top='10%';
+      s.style.transform = `translateY(0) rotate(${Math.random()*30}deg)`;
+      wrap.appendChild(s); setTimeout(()=>wrap.removeChild(s), 900);
+    }
+  }
+
+  // Notificaciones
+  function notify(title, body){
+    if('Notification' in window && Notification.permission==='granted'){
+      new Notification(title, {body});
+    }else{
+      let i=0; const base=document.title;
+      const id=setInterval(()=>{ document.title = (++i%2)?('🔔 '+base):(''); if(i>8){clearInterval(id); document.title=base;} }, 300);
+    }
+  }
+
+  // Estado inicial seguro
+  if (state.remaining <= 0 || state.remaining > secsForMode(state.mode)) resetTimer(state.mode);
+
+  function saveState(){ S.save(S.stateKey,state); }
+
+})();
+</script>
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
